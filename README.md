@@ -1,4 +1,6 @@
-# rtr-timeslots
+# Rotaract Mora | Time Slot Booking
+
+[![Netlify Status](https://api.netlify.com/api/v1/badges/704e6d0e-a9fd-44a3-864e-6a2336c8a559/deploy-status)](https://app.netlify.com/projects/rtr-timeslots/deploys)
 
 A small time slot booking board built for the Rotaract Club of University of Moratuwa IT Team recruitment task. Anyone can book an open half-hour-or-longer window on a given date; once booked, that window locks so nobody else can double-book it.
 
