@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { rangesOverlap } from '@/lib/slots';
+import { rangesOverlap, validateTimeRange } from '@/lib/slots';
 
 // Server-side Supabase client (uses the same anon key; RLS policies in
 // supabase/schema.sql are what keep this safe for a public app).
@@ -54,6 +54,10 @@ export async function POST(request) {
   }
 
   if (start_time >= end_time) {
+    const rangeError = validateTimeRange(start_time, end_time);
+    if (rangeError) {
+      return NextResponse.json({ error: rangeError }, { status: 400 });
+    }
     return NextResponse.json({ error: 'End time must be after start time.' }, { status: 400 });
   }
 
