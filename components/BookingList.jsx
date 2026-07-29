@@ -1,8 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { formatTime12h } from '@/lib/slots';
+import { formatTime12h, snapToStep, GRID_STEP_MINUTES } from '@/lib/slots';
 import { CATEGORIES } from './BookingForm';
+
+const GRID_STEP_SECONDS = GRID_STEP_MINUTES * 60;
+const TODAY = new Date().toISOString().slice(0, 10);
 
 export default function BookingList({ bookings, filters, onFiltersChange, onChanged }) {
   const [editingId, setEditingId] = useState(null);
@@ -60,8 +63,6 @@ export default function BookingList({ bookings, filters, onFiltersChange, onChan
       }
       onChanged?.();
     } catch (err) {
-      // Dialog-driven delete failed — fall back to a plain alert so the
-      // person still knows what happened, even if nothing else renders.
       alert(err.message || 'Could not delete this booking. Please try again.');
     } finally {
       setDeleting(false);
@@ -110,9 +111,11 @@ export default function BookingList({ bookings, filters, onFiltersChange, onChan
           {bookings.map((b) => (
             <li
               key={b.id}
-              className={`py-3 -mx-3 px-3 rounded-lg transition-colors ${
-                editingId === b.id ? '' : 'hover:bg-sage/40 cursor-pointer'
-              }`}
+              className={
+                editingId === b.id
+                  ? 'py-1'
+                  : 'py-3 -mx-3 px-3 transition-colors hover:bg-sage/40 cursor-pointer'
+              }
               onDoubleClick={() => editingId !== b.id && startEdit(b)}
             >
               {editingId === b.id ? (
@@ -194,32 +197,43 @@ function DeleteConfirmDialog({ booking, deleting, onConfirm, onCancel }) {
 }
 
 function EditRow({ draft, setDraft, onSave, onCancel }) {
+  function handleTimeBlur(field, value) {
+    if (!value) return;
+    const snapped = snapToStep(value);
+    if (snapped !== value) setDraft({ ...draft, [field]: snapped });
+  }
+
   return (
-    <div className="grid sm:grid-cols-5 gap-2 items-center">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-2 items-center bg-gold/10 border border-gold/40 rounded-xl my-3 p-3">
       <input
         value={draft.name}
         onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-        className="border border-teal/15 rounded-lg px-2 py-1 text-sm sm:col-span-1"
+        className="border border-teal/15 rounded-lg px-2 py-1 text-sm bg-white"
       />
       <input
         type="date"
+        min={TODAY}
         value={draft.date}
         onChange={(e) => setDraft({ ...draft, date: e.target.value })}
-        className="border border-teal/15 rounded-lg px-2 py-1 text-sm"
+        className="border border-teal/15 rounded-lg px-2 py-1 text-sm bg-white"
       />
       <input
         type="time"
+        step={GRID_STEP_SECONDS}
         value={draft.start_time}
         onChange={(e) => setDraft({ ...draft, start_time: e.target.value })}
-        className="border border-teal/15 rounded-lg px-2 py-1 text-sm"
+        onBlur={(e) => handleTimeBlur('start_time', e.target.value)}
+        className="border border-teal/15 rounded-lg px-2 py-1 text-sm bg-white"
       />
       <input
         type="time"
+        step={GRID_STEP_SECONDS}
         value={draft.end_time}
         onChange={(e) => setDraft({ ...draft, end_time: e.target.value })}
-        className="border border-teal/15 rounded-lg px-2 py-1 text-sm"
+        onBlur={(e) => handleTimeBlur('end_time', e.target.value)}
+        className="border border-teal/15 rounded-lg px-2 py-1 text-sm bg-white"
       />
-      <div className="flex gap-2 text-sm">
+      <div className="flex gap-3 text-sm md:col-span-2 lg:col-span-1 justify-end lg:justify-start pt-1 lg:pt-0">
         <button onClick={onSave} className="text-teal font-medium">Save</button>
         <button onClick={onCancel} className="text-ink/50">Cancel</button>
       </div>

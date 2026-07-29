@@ -10,6 +10,7 @@ const CATEGORIES = ['Meeting', 'Interview', 'Discussion', 'Important Meeting', '
 const TIME_MIN = DAY_START;
 const TIME_MAX = DAY_END === '24:00' ? '23:59' : DAY_END;
 const TIME_STEP_SECONDS = GRID_STEP_MINUTES * 60;
+const TODAY = new Date().toISOString().slice(0, 10);
 
 const emptyForm = {
   name: '',
@@ -109,6 +110,7 @@ export default function BookingForm({ onCreated, onDateChange }) {
           <input
             required
             type="date"
+            min={TODAY}
             value={form.date}
             onChange={(e) => update('date', e.target.value)}
             className="input"

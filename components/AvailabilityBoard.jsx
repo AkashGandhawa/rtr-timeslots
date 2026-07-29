@@ -3,16 +3,45 @@
 import { useEffect, useMemo, useState } from 'react';
 import { buildDayGrid, rangesOverlap, formatTime12h, toMinutes } from '@/lib/slots';
 
-const PAGE_SIZE = 8; // 2 rows x 4 columns per page
+const PAGE_SIZE_DEFAULT = 8; // 2 rows x 4 columns
+const PAGE_SIZE_LARGE = 16; // 4 rows x 4 columns — large screens have the room
+const LARGE_BREAKPOINT = '(min-width: 1024px)'; // matches Tailwind's lg:
+
+// Classifies a booked cell relative to the current moment — used to color
+// upcoming, ongoing, and already-finished bookings differently on the board.
+function getSlotStatus(cellStart, cellEnd, date) {
+  const todayStr = new Date().toISOString().slice(0, 10);
+  if (date < todayStr) return 'finished';
+  if (date > todayStr) return 'upcoming';
+  const now = new Date();
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  if (nowMinutes < toMinutes(cellStart)) return 'upcoming';
+  if (nowMinutes >= toMinutes(cellEnd)) return 'finished';
+  return 'ongoing';
+}
+
+const STATUS_STYLES = {
+  upcoming: 'bg-gold/25 border-gold text-teal',
+  ongoing: 'bg-blue-100 border-blue-500 text-blue-700',
+  finished: 'bg-ink/5 border-ink/10 text-ink/40',
+};
+const AVAILABLE_STYLE = 'bg-green-100 border-green-500 text-green-800';
 
 export default function AvailabilityBoard({ date, bookings }) {
   const grid = useMemo(() => buildDayGrid(), []);
   const dayBookings = bookings.filter((b) => b.date === date);
-  const pageCount = Math.ceil(grid.length / PAGE_SIZE);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE_DEFAULT);
+  const pageCount = Math.ceil(grid.length / pageSize);
   const [page, setPage] = useState(0);
 
-  // Whenever the date changes, jump to the page containing "now" if that
-  // date is today; otherwise start from the first page.
+  useEffect(() => {
+    const mq = window.matchMedia(LARGE_BREAKPOINT);
+    const applySize = () => setPageSize(mq.matches ? PAGE_SIZE_LARGE : PAGE_SIZE_DEFAULT);
+    applySize();
+    mq.addEventListener('change', applySize);
+    return () => mq.removeEventListener('change', applySize);
+  }, []);
+
   useEffect(() => {
     if (!date) return;
     const todayStr = new Date().toISOString().slice(0, 10);
@@ -20,21 +49,27 @@ export default function AvailabilityBoard({ date, bookings }) {
       const now = new Date();
       const nowMinutes = now.getHours() * 60 + now.getMinutes();
       const index = grid.findIndex((cell) => toMinutes(cell.start) <= nowMinutes && nowMinutes < toMinutes(cell.end));
-      setPage(index >= 0 ? Math.floor(index / PAGE_SIZE) : 0);
+      setPage(index >= 0 ? Math.floor(index / pageSize) : 0);
     } else {
       setPage(0);
     }
-  }, [date, grid]);
+  }, [date, grid, pageSize]);
 
-  const pageCells = grid.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
+  const pageCells = grid.slice(page * pageSize, page * pageSize + pageSize);
+
+  useEffect(() => {
+    setPage((p) => Math.min(p, Math.max(0, pageCount - 1)));
+  }, [pageCount]);
 
   return (
     <div className="bg-white rounded-2xl border border-teal/10 shadow-sm p-6">
-      <div className="flex items-baseline justify-between mb-4">
-        <h2 className="font-display text-lg font-semibold text-teal">Booking Status {date && ' | ' + date || ''}</h2>
-        <div className="flex items-center gap-4 text-xs text-ink/60">
-          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-sage border border-teal/30 inline-block" /> Available</span>
-          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-gold inline-block" /> Booked</span>
+      <div className="mb-4">
+        <h2 className="font-display text-lg font-semibold text-teal">Status {date && "| " + date}</h2>
+        <div className="flex items-center gap-3 text-xs text-ink/60 flex-wrap mt-2">
+          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-green-100 border border-green-500 inline-block" /> Available</span>
+          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-gold/60 border border-gold inline-block" /> Upcoming</span>
+          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-blue-100 border border-blue-500 inline-block" /> Ongoing</span>
+          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-ink/10 border border-ink/20 inline-block" /> Finished</span>
         </div>
       </div>
 
@@ -45,14 +80,13 @@ export default function AvailabilityBoard({ date, bookings }) {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-sm">
             {pageCells.map((cell) => {
               const match = dayBookings.find((b) => rangesOverlap(cell.start, cell.end, b.start_time, b.end_time));
+              const status = match ? getSlotStatus(cell.start, cell.end, date) : null;
               return (
                 <div
                   key={cell.start}
-                  title={match ? `${match.name} · ${match.category}` : 'Available'}
+                  title={match ? `${match.name} · ${match.category} (${status})` : 'Available'}
                   className={`ticket rounded-lg px-2 py-2.5 border text-center leading-tight ${
-                    match
-                      ? 'bg-gold/25 border-gold text-teal'
-                      : 'bg-sage/50 border-teal/15 text-ink/70'
+                    match ? STATUS_STYLES[status] : AVAILABLE_STYLE
                   }`}
                 >
                   <div className="font-semibold">{formatTime12h(cell.start)}</div>

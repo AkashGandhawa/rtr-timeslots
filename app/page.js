@@ -74,7 +74,7 @@ export default function Home() {
       )}
 
       <footer className="text-center text-xs text-ink/40 pt-4">
-        Built for the RCUOM IT Team Recruitment task · rtr-timeslots
+        © {new Date().getFullYear()} W.A.G.Rodrigo for Rotaract Mora. All rights reserved.
       </footer>
     </main>
   );
