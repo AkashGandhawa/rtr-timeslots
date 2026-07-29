@@ -20,9 +20,11 @@ body {
   width: 14px;
   height: 14px;
   background: #F7F4EC;
+  border: 1.5px solid rgba(18, 33, 31, 0.35);
   border-radius: 50%;
   top: 50%;
   transform: translateY(-50%);
+  z-index: 1;
 }
 
 .ticket::before {

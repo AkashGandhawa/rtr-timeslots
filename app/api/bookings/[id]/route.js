@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { rangesOverlap } from '@/lib/slots';
+import { rangesOverlap, validateTimeRange, validateNotInPast } from '@/lib/slots';
 
 function getSupabase() {
   return createClient(
@@ -21,6 +21,14 @@ export async function PUT(request, { params }) {
   }
 
   if (start_time >= end_time) {
+    const rangeError = validateTimeRange(start_time, end_time);
+    if (rangeError) {
+      return NextResponse.json({ error: rangeError }, { status: 400 });
+    }
+    const pastError = validateNotInPast(date, start_time);
+    if (pastError) {
+      return NextResponse.json({ error: pastError }, { status: 400 });
+    }
     return NextResponse.json({ error: 'End time must be after start time.' }, { status: 400 });
   }
 
