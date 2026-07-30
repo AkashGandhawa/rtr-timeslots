@@ -9,7 +9,7 @@ A small time slot booking board built for the Rotaract Club of University of Mor
 - **Next.js 14** (App Router) — frontend + backend API routes in one project
 - **Supabase** (hosted Postgres) — shared database, reachable from wherever the app is deployed
 - **Tailwind CSS** — styling
-- Deployed on **Netlify**
+- Deployed on **Vercel**
 
 ## How overlap prevention works
 
@@ -78,6 +78,23 @@ Make sure the repo is **public** so it can be reviewed.
 4. Click **Deploy**. After it finishes, you'll get a live URL like `rtr-timeslots.vercel.app`.
 
 That URL, connected to the Supabase project with the seeded demo data, is your submission link.
+
+## 4b. Deploy on Netlify (alternative to Vercel)
+
+Netlify works just as well for a Next.js App Router project like this one.
+
+1. Go to [netlify.com](https://netlify.com) and sign up/log in with GitHub.
+2. Click **Add new site → Import an existing project**, then pick your `rtr-timeslots` repo.
+3. Netlify auto-detects Next.js (build command `npm run build`, publish directory `.next`) via its built-in Next.js runtime — no manual plugin setup needed for a standard project like this one. A `netlify.toml` is included in this repo as a safety net in case auto-detection doesn't kick in.
+4. Before the first deploy, go to **Site configuration → Environment variables** and add the same two values from `.env.local`:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+5. Click **Deploy site**. You'll get a live URL like `rtr-timeslots.netlify.app`.
+
+**If database operations (booking/edit/delete) return a 500 error on the live Netlify site**, it's almost always one of these:
+- The environment variables are missing or misspelled — double check the exact names above under **Site configuration → Environment variables**.
+- You added the env vars *after* the first deploy — since `NEXT_PUBLIC_*` values are baked in at build time, trigger a fresh deploy (**Deploys → Trigger deploy → Clear cache and deploy site**) after adding/changing them.
+- To see the actual server-side error instead of a generic 500, check **Logs → Functions** in the Netlify dashboard and look at the most recent invocation of the failing API route.
 
 ## Project structure
 

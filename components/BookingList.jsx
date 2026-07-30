@@ -1,6 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import {
+  Pencil, Trash2, Save, X, CalendarDays, Filter, Loader2,
+  TriangleAlert, Ban, ListChecks,
+} from 'lucide-react';
 import { formatTime12h, snapToStep, GRID_STEP_MINUTES } from '@/lib/slots';
 import { CATEGORIES } from './BookingForm';
 
@@ -11,6 +15,7 @@ export default function BookingList({ bookings, filters, onFiltersChange, onChan
   const [editingId, setEditingId] = useState(null);
   const [editDraft, setEditDraft] = useState(null);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(null); // booking object or null
   const [deleting, setDeleting] = useState(false);
 
@@ -27,18 +32,23 @@ export default function BookingList({ bookings, filters, onFiltersChange, onChan
 
   async function saveEdit() {
     setError('');
-    const res = await fetch(`/api/bookings/${editingId}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(editDraft),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setError(data.error || 'Could not save changes.');
-      return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/bookings/${editingId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(editDraft),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'Could not save changes.');
+        return;
+      }
+      setEditingId(null);
+      onChanged?.();
+    } finally {
+      setSaving(false);
     }
-    setEditingId(null);
-    onChanged?.();
   }
 
   // Try the styled dialog first. If anything about showing it goes wrong,
@@ -63,6 +73,8 @@ export default function BookingList({ bookings, filters, onFiltersChange, onChan
       }
       onChanged?.();
     } catch (err) {
+      // Dialog-driven delete failed — fall back to a plain alert so the
+      // person still knows what happened, even if nothing else renders.
       alert(err.message || 'Could not delete this booking. Please try again.');
     } finally {
       setDeleting(false);
@@ -73,36 +85,51 @@ export default function BookingList({ bookings, filters, onFiltersChange, onChan
   return (
     <div className="bg-white rounded-2xl border border-teal/10 shadow-sm p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h2 className="font-display text-lg font-semibold text-teal">All bookings</h2>
-        <div className="flex flex-wrap gap-2 text-sm">
-          <input
-            type="date"
-            value={filters.date}
-            onChange={(e) => onFiltersChange({ ...filters, date: e.target.value })}
-            className="border border-teal/15 rounded-lg px-2 py-1"
-          />
-          <select
-            value={filters.category}
-            onChange={(e) => onFiltersChange({ ...filters, category: e.target.value })}
-            className="border border-teal/15 rounded-lg px-2 py-1"
-          >
-            <option value="">All categories</option>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
+        <h2 className="font-display text-lg font-semibold text-teal flex items-center gap-2">
+          <ListChecks size={18} />
+          All bookings
+        </h2>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="flex items-center gap-1.5 border border-teal/15 rounded-lg px-2 py-1">
+            <CalendarDays size={14} className="text-ink/40" />
+            <input
+              type="date"
+              value={filters.date}
+              onChange={(e) => onFiltersChange({ ...filters, date: e.target.value })}
+              className="outline-none"
+            />
+          </span>
+          <span className="flex items-center gap-1.5 border border-teal/15 rounded-lg px-2 py-1">
+            <Filter size={14} className="text-ink/40" />
+            <select
+              value={filters.category}
+              onChange={(e) => onFiltersChange({ ...filters, category: e.target.value })}
+              className="outline-none bg-transparent"
+            >
+              <option value="">All categories</option>
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </span>
           {(filters.date || filters.category) && (
             <button
               onClick={() => onFiltersChange({ date: '', category: '' })}
-              className="text-teal underline underline-offset-2"
+              className="flex items-center gap-1 text-teal underline underline-offset-2"
             >
+              <X size={14} />
               Clear
             </button>
           )}
         </div>
       </div>
 
-      {error && <p className="text-sm text-rose mb-3">{error}</p>}
+      {error && (
+        <p className="flex items-center gap-2 text-sm text-rose mb-3">
+          <TriangleAlert size={15} />
+          {error}
+        </p>
+      )}
 
       {bookings.length === 0 ? (
         <p className="text-sm text-ink/50">No bookings match yet. Reserve the first slot on the left.</p>
@@ -119,7 +146,13 @@ export default function BookingList({ bookings, filters, onFiltersChange, onChan
               onDoubleClick={() => editingId !== b.id && startEdit(b)}
             >
               {editingId === b.id ? (
-                <EditRow draft={editDraft} setDraft={setEditDraft} onSave={saveEdit} onCancel={cancelEdit} />
+                <EditRow
+                  draft={editDraft}
+                  setDraft={setEditDraft}
+                  onSave={saveEdit}
+                  onCancel={cancelEdit}
+                  saving={saving}
+                />
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -129,9 +162,15 @@ export default function BookingList({ bookings, filters, onFiltersChange, onChan
                     </p>
                     {b.note && <p className="text-sm text-ink/50 mt-0.5">{b.note}</p>}
                   </div>
-                  <div className="flex gap-3 text-sm">
-                    <button onClick={() => startEdit(b)} className="text-teal underline underline-offset-2">Edit</button>
-                    <button onClick={() => askDelete(b)} className="text-rose underline underline-offset-2">Delete</button>
+                  <div className="flex gap-4 text-sm">
+                    <button onClick={() => startEdit(b)} className="flex items-center gap-1 text-teal underline underline-offset-2">
+                      <Pencil size={14} />
+                      Edit
+                    </button>
+                    <button onClick={() => askDelete(b)} className="flex items-center gap-1 text-rose underline underline-offset-2">
+                      <Trash2 size={14} />
+                      Delete
+                    </button>
                   </div>
                 </div>
               )}
@@ -163,13 +202,7 @@ function DeleteConfirmDialog({ booking, deleting, onConfirm, onCancel }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-10 h-10 rounded-full bg-rose/10 flex items-center justify-center mb-4">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B5484A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="3 6 5 6 21 6" />
-            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-            <path d="M10 11v6" />
-            <path d="M14 11v6" />
-            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-          </svg>
+          <Trash2 size={18} className="text-rose" />
         </div>
         <h3 className="font-display text-lg font-semibold text-ink">Cancel this booking?</h3>
         <p className="text-sm text-ink/60 mt-1.5">
@@ -179,15 +212,17 @@ function DeleteConfirmDialog({ booking, deleting, onConfirm, onCancel }) {
           <button
             onClick={onCancel}
             disabled={deleting}
-            className="flex-1 rounded-xl border border-teal/15 py-2 text-sm font-medium text-ink/70 hover:bg-sage/40 transition-colors disabled:opacity-50"
+            className="flex-1 rounded-xl border border-teal/15 py-2 text-sm font-medium text-ink/70 hover:bg-sage/40 transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
           >
+            <Ban size={15} />
             Keep it
           </button>
           <button
             onClick={onConfirm}
             disabled={deleting}
-            className="flex-1 rounded-xl bg-rose py-2 text-sm font-medium text-white hover:bg-rose/90 transition-colors disabled:opacity-60"
+            className="flex-1 rounded-xl bg-rose py-2 text-sm font-medium text-white hover:bg-rose/90 transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5"
           >
+            {deleting ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
             {deleting ? 'Deleting…' : 'Delete'}
           </button>
         </div>
@@ -196,7 +231,7 @@ function DeleteConfirmDialog({ booking, deleting, onConfirm, onCancel }) {
   );
 }
 
-function EditRow({ draft, setDraft, onSave, onCancel }) {
+function EditRow({ draft, setDraft, onSave, onCancel, saving }) {
   function handleTimeBlur(field, value) {
     if (!value) return;
     const snapped = snapToStep(value);
@@ -204,7 +239,7 @@ function EditRow({ draft, setDraft, onSave, onCancel }) {
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-2 items-center bg-gold/10 border border-gold/40 rounded-xl my-3 p-3">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-2 items-center bg-gold/10 border border-gold/40 rounded-xl p-3">
       <input
         value={draft.name}
         onChange={(e) => setDraft({ ...draft, name: e.target.value })}
@@ -234,8 +269,14 @@ function EditRow({ draft, setDraft, onSave, onCancel }) {
         className="border border-teal/15 rounded-lg px-2 py-1 text-sm bg-white"
       />
       <div className="flex gap-3 text-sm md:col-span-2 lg:col-span-1 justify-end lg:justify-start pt-1 lg:pt-0">
-        <button onClick={onSave} className="text-teal font-medium">Save</button>
-        <button onClick={onCancel} className="text-ink/50">Cancel</button>
+        <button onClick={onSave} disabled={saving} className="flex items-center gap-1 text-teal font-medium disabled:opacity-60">
+          {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+        <button onClick={onCancel} disabled={saving} className="flex items-center gap-1 text-ink/50 disabled:opacity-60">
+          <X size={14} />
+          Cancel
+        </button>
       </div>
     </div>
   );

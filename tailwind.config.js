@@ -7,17 +7,17 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        ink: '#12211F',
+        ink: '#342336',
         teal: {
-          DEFAULT: '#0F3D3E',
-          light: '#1C5C5D',
+          DEFAULT: '#001039',
+          light: '#86609B',
         },
         gold: {
-          DEFAULT: '#C99A3E',
-          light: '#E3BE6E',
+          DEFAULT: '#78699D',
+          light: '#A99FC4',
         },
-        paper: '#F7F4EC',
-        sage: '#DCE7E2',
+        paper: '#FFFFFF',
+        sage: '#E3D6F2',
         rose: '#B5484A',
       },
       fontFamily: {

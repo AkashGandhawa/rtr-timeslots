@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { CalendarDays } from 'lucide-react';
 import { buildDayGrid, rangesOverlap, formatTime12h, toMinutes } from '@/lib/slots';
 
 const PAGE_SIZE_DEFAULT = 8; // 2 rows x 4 columns
@@ -20,10 +21,13 @@ function getSlotStatus(cellStart, cellEnd, date) {
   return 'ongoing';
 }
 
+// Deliberately hardcoded hex values here, not the teal/gold/ink theme tokens
+// from tailwind.config.js — the slot cards keep their original warm-neutral
+// scheme even as the rest of the site's color theme changes.
 const STATUS_STYLES = {
-  upcoming: 'bg-gold/25 border-gold text-teal',
+  upcoming: 'bg-[#C99A3E]/25 border-[#C99A3E] text-[#0F3D3E]',
   ongoing: 'bg-blue-100 border-blue-500 text-blue-700',
-  finished: 'bg-ink/5 border-ink/10 text-ink/40',
+  finished: 'bg-[#12211F]/5 border-[#12211F]/10 text-[#12211F]/40',
 };
 const AVAILABLE_STYLE = 'bg-green-100 border-green-500 text-green-800';
 
@@ -34,6 +38,7 @@ export default function AvailabilityBoard({ date, bookings }) {
   const pageCount = Math.ceil(grid.length / pageSize);
   const [page, setPage] = useState(0);
 
+  // Large screens have room for more cells per page (4 rows instead of 2).
   useEffect(() => {
     const mq = window.matchMedia(LARGE_BREAKPOINT);
     const applySize = () => setPageSize(mq.matches ? PAGE_SIZE_LARGE : PAGE_SIZE_DEFAULT);
@@ -42,6 +47,8 @@ export default function AvailabilityBoard({ date, bookings }) {
     return () => mq.removeEventListener('change', applySize);
   }, []);
 
+  // Whenever the date (or page size) changes, jump to the page containing
+  // "now" if that date is today; otherwise start from the first page.
   useEffect(() => {
     if (!date) return;
     const todayStr = new Date().toISOString().slice(0, 10);
@@ -64,12 +71,15 @@ export default function AvailabilityBoard({ date, bookings }) {
   return (
     <div className="bg-white rounded-2xl border border-teal/10 shadow-sm p-6">
       <div className="mb-4">
-        <h2 className="font-display text-lg font-semibold text-teal">Status {date && "| " + date}</h2>
+        <h2 className="font-display text-lg font-semibold text-teal flex items-center gap-2">
+          <CalendarDays size={18} />
+          Status | {date || '—'}
+        </h2>
         <div className="flex items-center gap-3 text-xs text-ink/60 flex-wrap mt-2">
           <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-green-100 border border-green-500 inline-block" /> Available</span>
-          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-gold/60 border border-gold inline-block" /> Upcoming</span>
-          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-blue-100 border border-blue-500 inline-block" /> Ongoing</span>
-          <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-ink/10 border border-ink/20 inline-block" /> Finished</span>
+<span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-[#C99A3E]/60 border border-[#C99A3E] inline-block" /> Upcoming</span>
+<span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-blue-100 border border-blue-500 inline-block" /> Ongoing</span>
+<span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-[#12211F]/10 border border-[#12211F]/20 inline-block" /> Finished</span>
         </div>
       </div>
 
