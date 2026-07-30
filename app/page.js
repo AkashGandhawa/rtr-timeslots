@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import { CalendarClock, Loader2 } from 'lucide-react';
 import BookingForm from '@/components/BookingForm';
 import AvailabilityBoard from '@/components/AvailabilityBoard';
 import BookingList from '@/components/BookingList';
@@ -11,6 +12,7 @@ export default function Home() {
   const [boardDate, setBoardDate] = useState('');
   const [filters, setFilters] = useState({ date: '', category: '' });
   const [loading, setLoading] = useState(true);
+  const [boardLoading, setBoardLoading] = useState(true);
 
   const loadBookings = useCallback(async () => {
     const params = new URLSearchParams();
@@ -28,6 +30,7 @@ export default function Home() {
     const res = await fetch('/api/bookings');
     const data = await res.json();
     setAllBookings(data.bookings || []);
+    setBoardLoading(false);
   }, []);
 
   useEffect(() => {
@@ -47,7 +50,10 @@ export default function Home() {
     <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8">
       <header className="border-b border-teal/15 pb-6">
         <p className="font-mono text-xs uppercase tracking-widest text-gold">Rotaract Mora</p>
-        <h1 className="font-display text-3xl font-bold text-teal mt-1">Time Slot Booking Manager</h1>
+        <h1 className="font-display text-3xl font-bold text-teal mt-1 flex items-center gap-2.5">
+          <CalendarClock size={28} strokeWidth={2.2} />
+          Time Slot Booking Manager
+        </h1>
         <p className="text-ink/60 mt-1">Reserve a slot, see the availability, and manage your bookings.</p>
       </header>
 
@@ -59,11 +65,15 @@ export default function Home() {
             refreshAll();
           }}
         />
-        <AvailabilityBoard date={boardDate} bookings={allBookings} />
+        {boardLoading ? (
+          <LoadingCard label="Loading the board…" />
+        ) : (
+          <AvailabilityBoard date={boardDate} bookings={allBookings} />
+        )}
       </div>
 
       {loading ? (
-        <p className="text-sm text-ink/50">Loading bookings…</p>
+        <LoadingCard label="Loading bookings…" />
       ) : (
         <BookingList
           bookings={bookings}
@@ -77,5 +87,14 @@ export default function Home() {
         © {new Date().getFullYear()} W.A.G.Rodrigo for Rotaract Mora. All rights reserved.
       </footer>
     </main>
+  );
+}
+
+function LoadingCard({ label }) {
+  return (
+    <div className="bg-white rounded-2xl border border-teal/10 shadow-sm p-6 flex items-center justify-center gap-2 text-sm text-ink/50 min-h-[120px]">
+      <Loader2 size={16} className="animate-spin" />
+      {label}
+    </div>
   );
 }

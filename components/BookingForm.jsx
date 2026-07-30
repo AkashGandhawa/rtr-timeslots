@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { User, Tag, Calendar, Clock, StickyNote, CheckCircle2, AlertCircle, Loader2, CalendarPlus } from 'lucide-react';
 import { DAY_START, DAY_END, GRID_STEP_MINUTES, snapToStep } from '@/lib/slots';
 
 const CATEGORIES = ['Meeting', 'Interview', 'Discussion', 'Important Meeting', 'Consultation'];
@@ -32,6 +33,9 @@ export default function BookingForm({ onCreated, onDateChange }) {
     if (field === 'date') onDateChange?.(value);
   }
 
+  // Not every mobile browser fully respects the `step` attribute on a time
+  // picker, so snap to the nearest 30-minute mark once the person is done
+  // picking (on blur) as a safety net — not just relying on the attribute.
   function handleTimeBlur(field, value) {
     if (!value) return;
     const snapped = snapToStep(value);
@@ -79,7 +83,7 @@ export default function BookingForm({ onCreated, onDateChange }) {
       </div>
 
       <div className="grid sm:grid-cols-2 gap-4">
-        <Field label="Your name">
+        <Field label="Your name" icon={User}>
           <input
             required
             type="text"
@@ -90,7 +94,7 @@ export default function BookingForm({ onCreated, onDateChange }) {
           />
         </Field>
 
-        <Field label="Category">
+        <Field label="Category" icon={Tag}>
           <select
             required
             value={form.category}
@@ -105,21 +109,19 @@ export default function BookingForm({ onCreated, onDateChange }) {
         </Field>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <Field label="Date">
-          <input
-            required
-            type="date"
-            min={TODAY}
-            value={form.date}
-            onChange={(e) => update('date', e.target.value)}
-            className="input"
-          />
-        </Field>
-      </div>
+      <Field label="Date" icon={Calendar}>
+        <input
+          required
+          type="date"
+          min={TODAY}
+          value={form.date}
+          onChange={(e) => update('date', e.target.value)}
+          className="input"
+        />
+      </Field>
 
       <div className="grid grid-cols-2 gap-4">
-        <Field label="Start time">
+        <Field label="Start time" icon={Clock}>
           <input
             required
             type="time"
@@ -132,7 +134,7 @@ export default function BookingForm({ onCreated, onDateChange }) {
             className="input"
           />
         </Field>
-        <Field label="End time">
+        <Field label="End time" icon={Clock}>
           <input
             required
             type="time"
@@ -146,11 +148,11 @@ export default function BookingForm({ onCreated, onDateChange }) {
           />
         </Field>
       </div>
-      <p className="text-sm text-ink/40 -mt-5">
-        Bookable between {TIME_MIN} and {TIME_MAX}. Times are automatically snapped to the nearest 30 minutes.
+      <p className="text-xs text-ink/40 -mt-3">
+        Bookable between {TIME_MIN} and {TIME_MAX}. Times snap to the nearest 30 minutes.
       </p>
 
-      <Field label="Note (optional)">
+      <Field label="Note (optional)" icon={StickyNote}>
         <textarea
           value={form.note}
           onChange={(e) => update('note', e.target.value)}
@@ -161,18 +163,34 @@ export default function BookingForm({ onCreated, onDateChange }) {
       </Field>
 
       {error && (
-        <p className="text-sm text-rose bg-rose/10 border border-rose/30 rounded-lg px-3 py-2">{error}</p>
+        <p className="flex items-start gap-2 text-sm text-rose bg-rose/10 border border-rose/30 rounded-lg px-3 py-2">
+          <AlertCircle size={16} className="shrink-0 mt-0.5" />
+          {error}
+        </p>
       )}
       {success && (
-        <p className="text-sm text-teal bg-sage/60 border border-teal/20 rounded-lg px-3 py-2">{success}</p>
+        <p className="flex items-start gap-2 text-sm text-teal bg-sage/60 border border-teal/20 rounded-lg px-3 py-2">
+          <CheckCircle2 size={16} className="shrink-0 mt-0.5" />
+          {success}
+        </p>
       )}
 
       <button
         type="submit"
         disabled={submitting}
-        className="w-full sm:w-auto bg-teal hover:bg-teal-light text-paper font-display font-semibold px-6 py-2.5 rounded-xl transition-colors disabled:opacity-60"
+        className="w-full sm:w-auto bg-teal hover:bg-teal-light text-paper font-display font-semibold px-6 py-2.5 rounded-xl transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
       >
-        {submitting ? 'Booking…' : 'Book this slot'}
+        {submitting ? (
+          <>
+            <Loader2 size={18} className="animate-spin" />
+            Booking…
+          </>
+        ) : (
+          <>
+            <CalendarPlus size={18} />
+            Book this slot
+          </>
+        )}
       </button>
 
       <style jsx>{`
@@ -195,13 +213,13 @@ export default function BookingForm({ onCreated, onDateChange }) {
           -webkit-appearance: none;
           -moz-appearance: none;
           padding-right: 2.25rem;
-          background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2312211F'%3e%3cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.25a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z' clip-rule='evenodd'/%3e%3c/svg%3e");
+          background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%232B1E3D'%3e%3cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.25a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z' clip-rule='evenodd'/%3e%3c/svg%3e");
           background-repeat: no-repeat;
           background-position: right 0.65rem center;
           background-size: 1.1rem;
         }
         .input:focus {
-          outline: 2px solid #c99a3e;
+          outline: 2px solid #78699d;
           outline-offset: 1px;
         }
       `}</style>
@@ -209,10 +227,13 @@ export default function BookingForm({ onCreated, onDateChange }) {
   );
 }
 
-function Field({ label, children }) {
+function Field({ label, icon: Icon, children }) {
   return (
     <label className="block">
-      <span className="text-xs font-medium uppercase tracking-wide text-ink/50">{label}</span>
+      <span className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-ink/50">
+        {Icon && <Icon size={13} />}
+        {label}
+      </span>
       <div className="mt-1">{children}</div>
     </label>
   );

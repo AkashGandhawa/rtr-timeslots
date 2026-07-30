@@ -5,8 +5,8 @@
 @tailwind utilities;
 
 body {
-  background-color: #F7F4EC;
-  color: #12211F;
+  background-color: #EEE7F8;
+  color: #342336;
 }
 
 .ticket {
@@ -17,20 +17,19 @@ body {
 .ticket::after {
   content: '';
   position: absolute;
-  width: 14px;
-  height: 14px;
-  background: #F7F4EC;
-  border: 1.5px solid rgba(18, 33, 31, 0.35);
-  border-radius: 50%;
+  width: 8px;
+  height: 2px;
+  background: rgba(18, 33, 31, 0.35);
+  border-radius: 1px;
   top: 50%;
   transform: translateY(-50%);
   z-index: 1;
 }
 
 .ticket::before {
-  left: -7px;
+  left: -6px;
 }
 
 .ticket::after {
-  right: -7px;
+  right: -6px;
 }
