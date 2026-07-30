@@ -73,7 +73,7 @@ export default function AvailabilityBoard({ date, bookings }) {
       <div className="mb-4">
         <h2 className="font-display text-lg font-semibold text-teal flex items-center gap-2">
           <CalendarDays size={18} />
-          Status | {date || '—'}
+          Status {date && ('| ' + date + ' | ' + dayBookings.length + ' bookings')}
         </h2>
         <div className="flex items-center gap-3 text-xs text-ink/60 flex-wrap mt-2">
           <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-green-100 border border-green-500 inline-block" /> Available</span>
