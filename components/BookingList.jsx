@@ -1,23 +1,41 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Pencil, Trash2, Save, X, CalendarDays, Filter, Loader2,
-  TriangleAlert, Ban, ListChecks,
+  TriangleAlert, Ban, ListChecks, ChevronLeft, ChevronRight,
 } from 'lucide-react';
-import { formatTime12h, snapToStep, GRID_STEP_MINUTES } from '@/lib/slots';
+import { formatTime12h, snapToStep, GRID_STEP_MINUTES, getBookingStatus } from '@/lib/slots';
 import { CATEGORIES } from './BookingForm';
 
 const GRID_STEP_SECONDS = GRID_STEP_MINUTES * 60;
 const TODAY = new Date().toISOString().slice(0, 10);
+const PAGE_SIZE = 5;
 
-export default function BookingList({ bookings, filters, onFiltersChange, onChanged }) {
+export default function BookingList({ bookings, loading, filters, onFiltersChange, onChanged }) {
   const [editingId, setEditingId] = useState(null);
   const [editDraft, setEditDraft] = useState(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(null); // booking object or null
   const [deleting, setDeleting] = useState(false);
+  const [page, setPage] = useState(0);
+
+  // Jump back to page 1 whenever the filters change, so the person doesn't
+  // land on a now-irrelevant page of a totally different result set.
+  useEffect(() => {
+    setPage(0);
+  }, [filters.date, filters.category]);
+
+  const pageCount = Math.max(1, Math.ceil(bookings.length / PAGE_SIZE));
+
+  // If a delete shrinks the list enough that the current page no longer
+  // exists, clamp back to the last valid page instead of showing blank.
+  useEffect(() => {
+    setPage((p) => Math.min(p, pageCount - 1));
+  }, [pageCount]);
+
+  const pagedBookings = bookings.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
 
   function startEdit(b) {
     setEditingId(b.id);
@@ -91,7 +109,7 @@ export default function BookingList({ bookings, filters, onFiltersChange, onChan
         </h2>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="flex items-center gap-1.5 border border-teal/15 rounded-lg px-2 py-1">
-            <CalendarDays size={14} className="text-ink/40" />
+            <CalendarDays size={14} className="text-ink/70" />
             <input
               type="date"
               value={filters.date}
@@ -100,7 +118,7 @@ export default function BookingList({ bookings, filters, onFiltersChange, onChan
             />
           </span>
           <span className="flex items-center gap-1.5 border border-teal/15 rounded-lg px-2 py-1">
-            <Filter size={14} className="text-ink/40" />
+            <Filter size={14} className="text-ink/70" />
             <select
               value={filters.category}
               onChange={(e) => onFiltersChange({ ...filters, category: e.target.value })}
@@ -124,6 +142,13 @@ export default function BookingList({ bookings, filters, onFiltersChange, onChan
         </div>
       </div>
 
+      {loading && (
+        <p className="flex items-center gap-2 text-sm text-ink/70 mb-3">
+          <Loader2 size={14} className="animate-spin" />
+          Updating list…
+        </p>
+      )}
+
       {error && (
         <p className="flex items-center gap-2 text-sm text-rose mb-3">
           <TriangleAlert size={15} />
@@ -132,51 +157,80 @@ export default function BookingList({ bookings, filters, onFiltersChange, onChan
       )}
 
       {bookings.length === 0 ? (
-        <p className="text-sm text-ink/50">No bookings match yet. Reserve the first slot on the left.</p>
+        <p className="text-sm text-ink/70">No bookings match yet. Reserve the first slot on the left.</p>
       ) : (
-        <ul className="divide-y divide-teal/10">
-          {bookings.map((b) => (
-            <li
-              key={b.id}
-              className={
-                editingId === b.id
-                  ? 'py-1'
-                  : 'py-3 -mx-3 px-3 transition-colors hover:bg-sage/40 cursor-pointer'
-              }
-              onDoubleClick={() => editingId !== b.id && startEdit(b)}
-            >
-              {editingId === b.id ? (
-                <EditRow
-                  draft={editDraft}
-                  setDraft={setEditDraft}
-                  onSave={saveEdit}
-                  onCancel={cancelEdit}
-                  saving={saving}
-                />
-              ) : (
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="font-medium text-ink">{b.name} <span className="text-ink/40 font-normal">· {b.category}</span></p>
-                    <p className="text-sm font-mono text-ink/60">
-                      {b.date} · {formatTime12h(b.start_time)}–{formatTime12h(b.end_time)}
-                    </p>
-                    {b.note && <p className="text-sm text-ink/50 mt-0.5">{b.note}</p>}
+        <>
+          <ul className="divide-y divide-teal/10">
+            {pagedBookings.map((b) => (
+              <li
+                key={b.id}
+                className={
+                  editingId === b.id
+                    ? 'py-1'
+                    : 'py-3 -mx-3 px-3 transition-colors hover:bg-sage/40 cursor-pointer'
+                }
+                onDoubleClick={() => editingId !== b.id && startEdit(b)}
+              >
+                {editingId === b.id ? (
+                  <EditRow
+                    draft={editDraft}
+                    setDraft={setEditDraft}
+                    onSave={saveEdit}
+                    onCancel={cancelEdit}
+                    saving={saving}
+                  />
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-medium text-ink flex items-center gap-2 flex-wrap">
+                        {b.name} <span className="text-ink/70 font-normal">· {b.category}</span>
+                        <StatusPill status={getBookingStatus(b.date, b.start_time, b.end_time)} />
+                      </p>
+                      <p className="text-sm font-mono text-ink/70">
+                        {b.date} · {formatTime12h(b.start_time)}–{formatTime12h(b.end_time)}
+                      </p>
+                      {b.note && <p className="text-sm text-ink/70 mt-0.5">{b.note}</p>}
+                    </div>
+                    <div className="flex gap-4 text-sm">
+                      <button onClick={() => startEdit(b)} className="flex items-center gap-1 text-teal underline underline-offset-2">
+                        <Pencil size={14} />
+                        Edit
+                      </button>
+                      <button onClick={() => askDelete(b)} className="flex items-center gap-1 text-rose underline underline-offset-2">
+                        <Trash2 size={14} />
+                        Delete
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex gap-4 text-sm">
-                    <button onClick={() => startEdit(b)} className="flex items-center gap-1 text-teal underline underline-offset-2">
-                      <Pencil size={14} />
-                      Edit
-                    </button>
-                    <button onClick={() => askDelete(b)} className="flex items-center gap-1 text-rose underline underline-offset-2">
-                      <Trash2 size={14} />
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+
+          {pageCount > 1 && (
+            <div className="flex items-center justify-between mt-4 pt-3 border-t border-teal/10 text-sm">
+              <button
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                disabled={page === 0}
+                className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-teal/15 text-teal disabled:opacity-30 disabled:cursor-not-allowed hover:bg-sage/40 transition-colors"
+              >
+                <ChevronLeft size={15} />
+                Prev
+              </button>
+              <span className="text-ink/70 text-xs">
+                Page {page + 1} of {pageCount} · {bookings.length} total
+              </span>
+              <button
+                onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+                disabled={page === pageCount - 1}
+                className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-teal/15 text-teal disabled:opacity-30 disabled:cursor-not-allowed hover:bg-sage/40 transition-colors"
+              >
+                Next
+                <ChevronRight size={15} />
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       {pendingDelete && (
@@ -205,7 +259,7 @@ function DeleteConfirmDialog({ booking, deleting, onConfirm, onCancel }) {
           <Trash2 size={18} className="text-rose" />
         </div>
         <h3 className="font-display text-lg font-semibold text-ink">Cancel this booking?</h3>
-        <p className="text-sm text-ink/60 mt-1.5">
+        <p className="text-sm text-ink/70 mt-1.5">
           {booking.name} · {booking.date} · {formatTime12h(booking.start_time)}–{formatTime12h(booking.end_time)}. This can't be undone.
         </p>
         <div className="flex gap-3 mt-6">
@@ -228,6 +282,23 @@ function DeleteConfirmDialog({ booking, deleting, onConfirm, onCancel }) {
         </div>
       </div>
     </div>
+  );
+}
+
+function StatusPill({ status }) {
+  if (status === 'upcoming') return null; // default state, no pill per design
+  if (status === 'ongoing') {
+    return (
+      <span className="text-[10px] font-semibold uppercase tracking-wide bg-blue-100 text-blue-700 border border-blue-400 rounded-full px-2 py-0.5">
+        Ongoing
+      </span>
+    );
+  }
+  // finished / past
+  return (
+    <span className="text-[10px] font-semibold uppercase tracking-wide bg-ink/10 text-ink/70 border border-ink/15 rounded-full px-2 py-0.5">
+      Completed
+    </span>
   );
 }
 
@@ -273,7 +344,7 @@ function EditRow({ draft, setDraft, onSave, onCancel, saving }) {
           {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
           {saving ? 'Saving…' : 'Save'}
         </button>
-        <button onClick={onCancel} disabled={saving} className="flex items-center gap-1 text-ink/50 disabled:opacity-60">
+        <button onClick={onCancel} disabled={saving} className="flex items-center gap-1 text-ink/70 disabled:opacity-60">
           <X size={14} />
           Cancel
         </button>

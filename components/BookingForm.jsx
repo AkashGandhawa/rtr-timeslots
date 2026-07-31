@@ -79,7 +79,6 @@ export default function BookingForm({ onCreated, onDateChange }) {
     <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-teal/10 shadow-sm p-6 space-y-5">
       <div>
         <h2 className="font-display text-lg font-semibold text-teal">Reserve a slot</h2>
-        <p className="text-sm text-ink/60 mt-1">Fill in your details — the board updates the moment it's saved.</p>
       </div>
 
       <div className="grid sm:grid-cols-2 gap-4">
@@ -109,16 +108,18 @@ export default function BookingForm({ onCreated, onDateChange }) {
         </Field>
       </div>
 
-      <Field label="Date" icon={Calendar}>
-        <input
-          required
-          type="date"
-          min={TODAY}
-          value={form.date}
-          onChange={(e) => update('date', e.target.value)}
-          className="input"
-        />
-      </Field>
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Date" icon={Calendar}>
+          <input
+            required
+            type="date"
+            min={TODAY}
+            value={form.date}
+            onChange={(e) => update('date', e.target.value)}
+            className="input"
+          />
+        </Field>
+      </div>
 
       <div className="grid grid-cols-2 gap-4">
         <Field label="Start time" icon={Clock}>
@@ -148,7 +149,7 @@ export default function BookingForm({ onCreated, onDateChange }) {
           />
         </Field>
       </div>
-      <p className="text-xs text-ink/40 -mt-3">
+      <p className="text-xs text-ink/70 -mt-3">
         Bookable between {TIME_MIN} and {TIME_MAX}. Times snap to the nearest 30 minutes.
       </p>
 
@@ -230,7 +231,7 @@ export default function BookingForm({ onCreated, onDateChange }) {
 function Field({ label, icon: Icon, children }) {
   return (
     <label className="block">
-      <span className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-ink/50">
+      <span className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-ink/70">
         {Icon && <Icon size={13} />}
         {label}
       </span>

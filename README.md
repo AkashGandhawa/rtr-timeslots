@@ -1,4 +1,6 @@
-# rtr-timeslots
+# Rotaract Mora | Time Slot Booking
+
+[![Netlify Status](https://api.netlify.com/api/v1/badges/704e6d0e-a9fd-44a3-864e-6a2336c8a559/deploy-status)](https://app.netlify.com/projects/rtr-timeslots/deploys)
 
 A small time slot booking board built for the Rotaract Club of University of Moratuwa IT Team recruitment task. Anyone can book an open half-hour-or-longer window on a given date; once booked, that window locks so nobody else can double-book it.
 
@@ -7,7 +9,8 @@ A small time slot booking board built for the Rotaract Club of University of Mor
 - **Next.js 14** (App Router) — frontend + backend API routes in one project
 - **Supabase** (hosted Postgres) — shared database, reachable from wherever the app is deployed
 - **Tailwind CSS** — styling
-- Deployed on **Vercel**
+- **lucide-react** — icon set used throughout the UI
+- Deployable to **Vercel** or **Netlify** (both covered below)
 
 ## How overlap prevention works
 
@@ -30,6 +33,8 @@ Supabase is a free hosted Postgres database with an auto-generated API — this 
 5. In the left sidebar, go to **Project Settings** → **API**. Copy:
    - **Project URL**
    - **anon public** key (under Project API keys)
+
+Optional: to reset the table and seed 10 demo records instead of 5, run `supabase/reseed_10_demo.sql` the same way (SQL Editor → paste → Run). It clears the table first, so only run it if you don't need to keep any existing bookings.
 
 ## 2. Run it locally
 
@@ -100,24 +105,34 @@ Netlify works just as well for a Next.js App Router project like this one.
 app/
   page.js                 -- main page: form, availability board, booking list
   layout.js                -- root layout, global styles
-  api/bookings/route.js    -- GET (list/filter), POST (create + overlap check)
-  api/bookings/[id]/route.js -- PUT (edit + overlap check), DELETE (cancel)
+  globals.css               -- Tailwind directives, color/theme CSS, placeholder contrast fix
+  icon.svg                  -- favicon (auto-served by Next.js)
+  api/bookings/route.js    -- GET (list/filter), POST (create + overlap + past-date check)
+  api/bookings/[id]/route.js -- PUT (edit + overlap + past-date check), DELETE (cancel)
 components/
   BookingForm.jsx          -- booking form
-  AvailabilityBoard.jsx    -- visual grid of booked/available half-hour cells
-  BookingList.jsx          -- filterable list with edit/delete
+  AvailabilityBoard.jsx    -- paginated grid of booked/available half-hour cells, color-coded by status
+  BookingList.jsx          -- paginated, filterable list with edit/delete and status pills
 lib/
-  slots.js                 -- time-range helpers + the overlap-check function
+  slots.js                 -- time-range helpers, overlap check, past-date check, status classification
   supabaseClient.js         -- Supabase client for browser-side use
 supabase/
-  schema.sql                -- table definition, RLS policies, demo data
+  schema.sql                -- table definition, RLS policies, 5 demo records
+  reseed_10_demo.sql        -- clears the table and reseeds 10 demo records
+netlify.toml                -- explicit Next.js runtime plugin declaration for Netlify
+.vscode/settings.json        -- silences the harmless "@tailwind unknown at-rule" editor warning
 ```
 
 ## Features
 
-- Booking form: name, date, start/end time, category, note
-- Live availability board for the selected date (booked vs. open half-hour cells)
+- Booking form: name, date, start/end time (30-minute steps, auto-snapped), category, note
+- Live availability board for the selected date, paginated (more slots per page on large screens), color-coded as Available / Upcoming / Ongoing / Finished
 - Duplicate/overlapping booking prevention, enforced server-side
-- Filter bookings by date and/or category
-- Edit or delete an existing booking
+- Bookings can't be created or edited into the past — enforced both in the date/time pickers and server-side
+- Filter bookings by date and/or category, with a paginated list (5 per page)
+- Edit (double-click a row, or the Edit button) or delete (with a confirmation dialog) an existing booking
+- Status pills on each booking (Past / Ongoing; Upcoming is unmarked)
+- Loading states throughout (initial load, filtering, saving, deleting)
+- Custom favicon and icon set (lucide-react) across the UI
+- Purple-based color theme with accessible text contrast
 - Responsive layout (mobile → desktop)
