@@ -15,6 +15,7 @@ export default function Home() {
   const [boardLoading, setBoardLoading] = useState(true);
 
   const loadBookings = useCallback(async () => {
+    setLoading(true);
     const params = new URLSearchParams();
     if (filters.date) params.set('date', filters.date);
     if (filters.category) params.set('category', filters.category);
@@ -49,12 +50,11 @@ export default function Home() {
   return (
     <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8">
       <header className="border-b border-teal/15 pb-6">
-        <p className="font-mono text-xs uppercase tracking-widest text-gold">Rotaract Mora</p>
+        <p className="font-mono text-xs uppercase tracking-widest text-gold">Rotaract Club of University of Moratuwa</p>
         <h1 className="font-display text-3xl font-bold text-teal mt-1 flex items-center gap-2.5">
           <CalendarClock size={28} strokeWidth={2.2} />
-          Time Slot Booking Manager
+          Time Slot Booking Board
         </h1>
-        <p className="text-ink/60 mt-1">Reserve a slot, see the availability, and manage your bookings.</p>
       </header>
 
       <div className="grid lg:grid-cols-2 gap-6">
@@ -72,18 +72,19 @@ export default function Home() {
         )}
       </div>
 
-      {loading ? (
+      {loading && bookings.length === 0 ? (
         <LoadingCard label="Loading bookings…" />
       ) : (
         <BookingList
           bookings={bookings}
+          loading={loading}
           filters={filters}
           onFiltersChange={setFilters}
           onChanged={refreshAll}
         />
       )}
 
-      <footer className="text-center text-xs text-ink/40 pt-4">
+      <footer className="text-center text-xs text-ink/70 pt-4">
         © {new Date().getFullYear()} W.A.G.Rodrigo for Rotaract Mora. All rights reserved.
       </footer>
     </main>
@@ -92,7 +93,7 @@ export default function Home() {
 
 function LoadingCard({ label }) {
   return (
-    <div className="bg-white rounded-2xl border border-teal/10 shadow-sm p-6 flex items-center justify-center gap-2 text-sm text-ink/50 min-h-[120px]">
+    <div className="bg-white rounded-2xl border border-teal/10 shadow-sm p-6 flex items-center justify-center gap-2 text-sm text-ink/70 min-h-[120px]">
       <Loader2 size={16} className="animate-spin" />
       {label}
     </div>

@@ -84,7 +84,7 @@ export default function AvailabilityBoard({ date, bookings }) {
       </div>
 
       {!date ? (
-        <p className="text-sm text-ink/50">Pick a date in the form to see the board fill in.</p>
+        <p className="text-sm text-ink/70">Pick a date in the form to see the bookings.</p>
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-sm">
@@ -116,7 +116,7 @@ export default function AvailabilityBoard({ date, bookings }) {
               >
                 ← Earlier
               </button>
-              <span className="text-ink/50 font-mono text-xs">
+              <span className="text-ink/70 font-mono text-xs">
                 {formatTime12h(pageCells[0].start)} – {formatTime12h(pageCells[pageCells.length - 1].end)}
                 <span className="mx-1.5">·</span>
                 Page {page + 1} of {pageCount}

@@ -33,3 +33,8 @@ body {
 .ticket::after {
   right: -6px;
 }
+
+::placeholder {
+  color: #6B5E74;
+  opacity: 1;
+}
